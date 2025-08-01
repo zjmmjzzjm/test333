@@ -39,9 +39,6 @@ struct ThreeStagePullCalendar: View {
                 // 顶部信息栏
                 topInfoBar
                 
-                // 拖拽把手
-                dragHandle
-                
                 // 固定的月份标题
                 monthHeader
                 
@@ -51,6 +48,11 @@ struct ThreeStagePullCalendar: View {
                 // 主要日历内容 - 只包含日期数字部分
                 mainCalendarContent
                     .frame(height: currentHeight)
+                    .overlay(
+                        // 拖拽把手覆盖在下沿
+                        dragHandle,
+                        alignment: .bottom
+                    )
                     .gesture(
                         DragGesture()
                             .onChanged(handleDragChanged)
