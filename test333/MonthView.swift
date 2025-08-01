@@ -9,55 +9,12 @@ struct MonthView: View {
     
     var body: some View {
         VStack(spacing: 16) {
-            // 月份导航头部
-            monthHeader
-            
             // 日历网格
             monthGrid
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
         .background(Color(.systemBackground))
-    }
-    
-    // 月份导航头部
-    private var monthHeader: some View {
-        HStack {
-            Button(action: {
-                withAnimation(.easeInOut(duration: 0.3)) {
-                    viewModel.previousMonth()
-                }
-            }) {
-                Image(systemName: "chevron.left")
-                    .font(.title2)
-                    .foregroundColor(.blue)
-                    .frame(width: 44, height: 44)
-                    .background(Color.blue.opacity(0.1))
-                    .clipShape(Circle())
-            }
-            
-            Spacer()
-            
-            Text(viewModel.monthTitle(for: viewModel.currentMonth))
-                .font(.title2)
-                .fontWeight(.semibold)
-                .foregroundColor(.primary)
-            
-            Spacer()
-            
-            Button(action: {
-                withAnimation(.easeInOut(duration: 0.3)) {
-                    viewModel.nextMonth()
-                }
-            }) {
-                Image(systemName: "chevron.right")
-                    .font(.title2)
-                    .foregroundColor(.blue)
-                    .frame(width: 44, height: 44)
-                    .background(Color.blue.opacity(0.1))
-                    .clipShape(Circle())
-            }
-        }
     }
     
     // 月历网格

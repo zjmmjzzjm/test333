@@ -42,13 +42,15 @@ struct ThreeStagePullCalendar: View {
                 // 拖拽把手
                 dragHandle
                 
+                // 固定的月份标题
+                monthHeader
+                
                 // 固定的星期标题
                 weekdayHeader
                 
                 // 主要日历内容 - 只包含日期数字部分
                 mainCalendarContent
                     .frame(height: currentHeight)
-                    .offset(y: dragOffset)
                     .gesture(
                         DragGesture()
                             .onChanged(handleDragChanged)
@@ -59,7 +61,7 @@ struct ThreeStagePullCalendar: View {
                 Spacer()
             }
             .animation(.interactiveSpring(response: 0.4, dampingFraction: 0.8), value: currentStage)
-            .animation(.interactiveSpring(response: 0.6, dampingFraction: 0.9), value: dragOffset)
+            .animation(.interactiveSpring(response: 0.6, dampingFraction: 0.9), value: currentHeight)
         }
         .background(Color(.systemGroupedBackground))
     }
@@ -119,6 +121,71 @@ struct ThreeStagePullCalendar: View {
         .padding(.vertical, 8)
     }
     
+    // 固定的月份标题
+    private var monthHeader: some View {
+        HStack {
+            Button(action: {
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    if currentStage == .week {
+                        viewModel.previousWeek()
+                    } else {
+                        viewModel.previousMonth()
+                    }
+                }
+            }) {
+                Image(systemName: "chevron.left")
+                    .font(.title2)
+                    .foregroundColor(.blue)
+                    .frame(width: 44, height: 44)
+                    .background(Color.blue.opacity(0.1))
+                    .clipShape(Circle())
+            }
+            
+            Spacer()
+            
+            VStack(spacing: 4) {
+                if currentStage == .week {
+                    Text(viewModel.weekRangeString(for: viewModel.currentWeek))
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.primary)
+                    
+                    Text("第 \(weekOfYear) 周")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                } else {
+                    Text(viewModel.monthTitle(for: viewModel.currentMonth))
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.primary)
+                }
+            }
+            
+            Spacer()
+            
+            Button(action: {
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    if currentStage == .week {
+                        viewModel.nextWeek()
+                    } else {
+                        viewModel.nextMonth()
+                    }
+                }
+            }) {
+                Image(systemName: "chevron.right")
+                    .font(.title2)
+                    .foregroundColor(.blue)
+                    .frame(width: 44, height: 44)
+                    .background(Color.blue.opacity(0.1))
+                    .clipShape(Circle())
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+        .background(Color(.systemBackground))
+        .shadow(color: .black.opacity(0.05), radius: 1, x: 0, y: 1)
+    }
+    
     // 固定的星期标题行
     private var weekdayHeader: some View {
         HStack(spacing: 0) {
@@ -133,7 +200,6 @@ struct ThreeStagePullCalendar: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
         .background(Color(.systemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
         .shadow(color: .black.opacity(0.05), radius: 1, x: 0, y: 1)
     }
     
@@ -176,7 +242,15 @@ struct ThreeStagePullCalendar: View {
     
     // 当前视图高度
     private var currentHeight: CGFloat {
-        return currentStage.height + max(0, dragOffset * 0.3)
+        let baseHeight = currentStage.height
+        // 拖拽时只增加高度，不减少
+        return baseHeight + max(0, dragOffset * 0.5)
+    }
+    
+    // 计算周数
+    private var weekOfYear: Int {
+        let calendar = Calendar.current
+        return calendar.component(.weekOfYear, from: viewModel.currentWeek)
     }
     
     // 今天日期字符串
@@ -203,13 +277,11 @@ struct ThreeStagePullCalendar: View {
         isDragging = true
         let translation = value.translation.height
         
-        // 限制拖拽范围
+        // 只允许向下拖拽增加高度，向上拖拽保持为0
         if translation > 0 {
-            // 向下拖拽
             dragOffset = min(translation, dragThreshold * 2)
         } else {
-            // 向上拖拽
-            dragOffset = max(translation, -dragThreshold * 2)
+            dragOffset = max(translation, -dragThreshold * 0.5)
         }
     }
     

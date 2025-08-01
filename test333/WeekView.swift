@@ -7,61 +7,12 @@ struct WeekView: View {
     
     var body: some View {
         VStack(spacing: 16) {
-            // 周导航头部
-            weekHeader
-            
             // 周日期行
             weekDatesRow
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
         .background(Color(.systemBackground))
-    }
-    
-    // 周导航头部
-    private var weekHeader: some View {
-        HStack {
-            Button(action: {
-                withAnimation(.easeInOut(duration: 0.3)) {
-                    viewModel.previousWeek()
-                }
-            }) {
-                Image(systemName: "chevron.left")
-                    .font(.title2)
-                    .foregroundColor(.blue)
-                    .frame(width: 44, height: 44)
-                    .background(Color.blue.opacity(0.1))
-                    .clipShape(Circle())
-            }
-            
-            Spacer()
-            
-            VStack(spacing: 4) {
-                Text(viewModel.weekRangeString(for: viewModel.currentWeek))
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.primary)
-                
-                Text("第 \(weekOfYear) 周")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            
-            Spacer()
-            
-            Button(action: {
-                withAnimation(.easeInOut(duration: 0.3)) {
-                    viewModel.nextWeek()
-                }
-            }) {
-                Image(systemName: "chevron.right")
-                    .font(.title2)
-                    .foregroundColor(.blue)
-                    .frame(width: 44, height: 44)
-                    .background(Color.blue.opacity(0.1))
-                    .clipShape(Circle())
-            }
-        }
     }
     
     // 周日期行
@@ -88,12 +39,6 @@ struct WeekView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-    }
-    
-    // 计算周数
-    private var weekOfYear: Int {
-        let calendar = Calendar.current
-        return calendar.component(.weekOfYear, from: viewModel.currentWeek)
     }
 }
 
