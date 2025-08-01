@@ -1,5 +1,14 @@
 import SwiftUI
 
+// 高度传递的PreferenceKey
+struct ContentHeightPreferenceKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
 // 三段式日历状态
 enum CalendarStage: CaseIterable {
     case week      // 第一段：周视图
@@ -28,6 +37,7 @@ struct ThreeStagePullCalendar: View {
     @State private var currentStage: CalendarStage = .week
     @State private var dragOffset: CGFloat = 0
     @State private var isDragging = false
+    @State private var contentHeight: CGFloat = 0  // 动态内容高度
     @Namespace private var dateCircleNamespace
     
     // 拖拽阈值
@@ -36,14 +46,10 @@ struct ThreeStagePullCalendar: View {
     var body: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
-                // 顶部信息栏
-                topInfoBar
+//                // 顶部信息栏
+//                topInfoBar
                 
-                // 固定的月份标题
-                monthHeader
-                
-                // 固定的星期标题
-                weekdayHeader
+              
                 
                 // 主要日历内容 - 只包含日期数字部分
                 mainCalendarContent
@@ -59,6 +65,9 @@ struct ThreeStagePullCalendar: View {
                             .onEnded(handleDragEnded)
                     )
                     .clipped()
+                    .onPreferenceChange(ContentHeightPreferenceKey.self) { height in
+                        contentHeight = height
+                    }
                 
                 Spacer()
             }
@@ -115,10 +124,6 @@ struct ThreeStagePullCalendar: View {
             RoundedRectangle(cornerRadius: 2.5)
                 .fill(Color.secondary.opacity(0.5))
                 .frame(width: 36, height: 5)
-            
-            Text(currentStage.description)
-                .font(.caption)
-                .foregroundColor(.secondary)
         }
         .padding(.vertical, 8)
     }
@@ -207,7 +212,13 @@ struct ThreeStagePullCalendar: View {
     
     // 主要日历内容
     private var mainCalendarContent: some View {
-        ZStack {
+        VStack(spacing: 0) {
+            // 固定的月份标题
+            monthHeader
+            
+            // 固定的星期标题
+            weekdayHeader
+            
             // 根据当前状态显示对应视图
             switch currentStage {
             case .week:
@@ -238,15 +249,54 @@ struct ThreeStagePullCalendar: View {
                 ))
             }
         }
+        .background(
+            GeometryReader { geometry in
+                Color.clear
+                    .preference(key: ContentHeightPreferenceKey.self, value: geometry.size.height)
+            }
+        )
         .background(Color(.systemBackground))
         .clipShape(RoundedRectangle(cornerRadius: 0, style: .continuous))
     }
     
     // 当前视图高度
     private var currentHeight: CGFloat {
-        let baseHeight = currentStage.height
+        // 如果有动态测量的高度，使用它；否则使用计算的高度
+        let baseHeight = contentHeight > 0 ? contentHeight : calculatedHeight
         // 拖拽时只增加高度，不减少
         return baseHeight + max(0, dragOffset * 0.5)
+    }
+    
+    // 基于内容计算的高度
+    private var calculatedHeight: CGFloat {
+        let headerHeight: CGFloat = 116 // monthHeader(~76px) + weekdayHeader(~40px)
+        
+        switch currentStage {
+        case .week:
+            return headerHeight + 120 // headers + 周视图内容高度
+        case .month:
+            let rows = monthRowCount
+            return headerHeight + CGFloat(rows * 50 + 32) // headers + 每行50，加上padding
+        case .monthTasks:
+            let rows = monthRowCount
+            return headerHeight + CGFloat(rows * 88 + 32) // headers + 每行88（任务格子80+间距），加上padding
+        }
+    }
+    
+    // 计算月份需要的行数
+    private var monthRowCount: Int {
+        let calendar = Calendar.current
+        let daysInMonth = viewModel.daysInCurrentMonth()
+        
+        // 找到第一天是星期几
+        guard let firstDay = daysInMonth.first else { return 6 }
+        let firstWeekday = calendar.component(.weekday, from: firstDay) - 1 // 0=周日
+        
+        // 计算总的格子数
+        let totalCells = daysInMonth.count + firstWeekday
+        
+        // 计算需要的行数
+        return Int(ceil(Double(totalCells) / 7.0))
     }
     
     // 计算周数
