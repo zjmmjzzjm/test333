@@ -299,6 +299,7 @@ struct ThreeStagePullCalendar: View {
         if currentStage == .week && viewModel.hasTasksForDate(date) {
             withAnimation(.easeInOut(duration: 0.4)) {
                 currentStage = .month
+                viewModel.syncToMonthView() // 同步到月视图
             }
         }
     }
@@ -333,6 +334,7 @@ struct ThreeStagePullCalendar: View {
             case .week:
                 if shouldExpand {
                     currentStage = .month
+                    viewModel.syncToMonthView() // 同步到月视图
                     provideFeedback(.light)
                 }
                 
@@ -342,6 +344,7 @@ struct ThreeStagePullCalendar: View {
                     provideFeedback(.medium)
                 } else if shouldCollapse {
                     currentStage = .week
+                    viewModel.syncToWeekView() // 同步到周视图
                     provideFeedback(.light)
                 }
                 
@@ -350,6 +353,7 @@ struct ThreeStagePullCalendar: View {
                     // 大幅向上拖拽可以直接回到周视图
                     if translation < -dragThreshold * 1.5 || velocity < -800 {
                         currentStage = .week
+                        viewModel.syncToWeekView() // 同步到周视图
                     } else {
                         currentStage = .month
                     }

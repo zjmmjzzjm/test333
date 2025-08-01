@@ -141,6 +141,7 @@ class CalendarViewModel: ObservableObject {
     func previousWeek() {
         if let prevWeek = Calendar.current.date(byAdding: .weekOfYear, value: -1, to: currentWeek) {
             currentWeek = prevWeek
+            syncMonthWithWeek()
         }
     }
     
@@ -148,13 +149,34 @@ class CalendarViewModel: ObservableObject {
     func nextWeek() {
         if let nextWeek = Calendar.current.date(byAdding: .weekOfYear, value: 1, to: currentWeek) {
             currentWeek = nextWeek
+            syncMonthWithWeek()
         }
+    }
+    
+    // 同步月份与当前周
+    private func syncMonthWithWeek() {
+        let calendar = Calendar.current
+        // 将月份设置为当前周中间日期所在的月份
+        if let midWeek = calendar.date(byAdding: .day, value: 3, to: currentWeek) {
+            currentMonth = calendar.startOfMonth(for: midWeek) ?? midWeek
+        }
+    }
+    
+    // 公开方法：从周视图切换到月视图时同步
+    func syncToMonthView() {
+        syncMonthWithWeek()
+    }
+    
+    // 公开方法：从月视图切换到周视图时同步  
+    func syncToWeekView() {
+        syncWeekWithMonth()
     }
     
     // 切换到上一个月
     func previousMonth() {
         if let prevMonth = Calendar.current.date(byAdding: .month, value: -1, to: currentMonth) {
             currentMonth = prevMonth
+            syncWeekWithMonth()
         }
     }
     
@@ -162,6 +184,17 @@ class CalendarViewModel: ObservableObject {
     func nextMonth() {
         if let nextMonth = Calendar.current.date(byAdding: .month, value: 1, to: currentMonth) {
             currentMonth = nextMonth
+            syncWeekWithMonth()
+        }
+    }
+    
+    // 同步周与当前月份
+    private func syncWeekWithMonth() {
+        let calendar = Calendar.current
+        // 将周设置为当前月份中包含selectedDate的周，如果selectedDate不在当前月，则使用月份的第一周
+        let targetDate = calendar.isDate(selectedDate, equalTo: currentMonth, toGranularity: .month) ? selectedDate : currentMonth
+        if let weekInterval = calendar.dateInterval(of: .weekOfYear, for: targetDate) {
+            currentWeek = weekInterval.start
         }
     }
     
