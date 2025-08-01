@@ -57,11 +57,17 @@ struct MonthDayWithTasksCell: View {
     
     private let calendar = Calendar.current
     
+    // 生成唯一的日期标识符
+    private func dateIdentifier(for date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return "date_\(formatter.string(from: date))"
+    }
+    
     var body: some View {
-        VStack(spacing: 4) {
-            // 日期数字区域
-            HStack {
-                // 日期数字圆圈
+        VStack(spacing: 0) {
+            // 日期数字区域 - 固定位置避免动画问题
+            VStack(spacing: 4) {
                 Text("\(calendar.component(.day, from: date))")
                     .font(.system(size: 14, weight: isSelected || isToday ? .bold : .semibold))
                     .foregroundColor(dateTextColor)
@@ -73,17 +79,20 @@ struct MonthDayWithTasksCell: View {
                             .stroke(dateBorderColor, lineWidth: dateBorderWidth)
                     )
                     .matchedGeometryEffect(
-                        id: isSelected ? "selectedDate" : (isToday ? "todayDate" : "date_\(calendar.component(.day, from: date))"),
+                        id: isSelected ? "selectedDate" : (isToday ? "todayDate" : dateIdentifier(for: date)),
                         in: namespace,
-                        properties: .position,
+                        properties: [.position, .size],
                         isSource: isSelected || isToday
                     )
                 
+                // 固定间距，保持与其他视图的相对位置一致
                 Spacer()
+                    .frame(height: 8)
             }
+            .frame(height: 40) // 固定日期区域高度，与其他视图保持一致
             
             // 任务列表（最多3个）
-            VStack(spacing: 2) {
+            VStack(spacing: 1) {
                 ForEach(Array(tasks.prefix(3).enumerated()), id: \.offset) { index, task in
                     TaskMiniRow(task: task, viewModel: viewModel)
                 }
@@ -100,10 +109,11 @@ struct MonthDayWithTasksCell: View {
             
             Spacer(minLength: 0)
         }
-        .frame(height: 80)
+        .frame(minHeight: 80)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 4)
-        .padding(.vertical, 4)
+        .padding(.top, 4)
+        .padding(.bottom, 0)
         .background(backgroundColor)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(

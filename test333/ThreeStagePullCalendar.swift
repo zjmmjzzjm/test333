@@ -219,34 +219,13 @@ struct ThreeStagePullCalendar: View {
             // 固定的星期标题
             weekdayHeader
             
-            // 根据当前状态显示对应视图
-            switch currentStage {
-            case .week:
-                WeekView(viewModel: viewModel, namespace: dateCircleNamespace) { date in
-                    handleDateSelection(date)
-                }
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .move(edge: .top)),
-                    removal: .opacity.combined(with: .scale(scale: 0.8))
-                ))
-                
-            case .month:
-                MonthView(viewModel: viewModel, namespace: dateCircleNamespace) { date in
-                    handleDateSelection(date)
-                }
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .scale(scale: 1.1)),
-                    removal: .opacity.combined(with: .move(edge: .bottom))
-                ))
-                
-            case .monthTasks:
-                MonthWithTasksView(viewModel: viewModel, namespace: dateCircleNamespace) { date in
-                    handleDateSelection(date)
-                }
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .move(edge: .bottom)),
-                    removal: .opacity.combined(with: .scale(scale: 0.9))
-                ))
+            // 统一的日历视图
+            UnifiedCalendarView(
+                viewModel: viewModel,
+                namespace: dateCircleNamespace,
+                currentStage: currentStage
+            ) { date in
+                handleDateSelection(date)
             }
         }
         .background(

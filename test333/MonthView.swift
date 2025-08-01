@@ -55,6 +55,13 @@ struct MonthDayCell: View {
     
     private let calendar = Calendar.current
     
+    // 生成唯一的日期标识符
+    private func dateIdentifier(for date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return "date_\(formatter.string(from: date))"
+    }
+    
     var body: some View {
         VStack(spacing: 4) {
             // 日期数字
@@ -69,9 +76,9 @@ struct MonthDayCell: View {
                         .stroke(borderColor, lineWidth: borderWidth)
                 )
                 .matchedGeometryEffect(
-                    id: isSelected ? "selectedDate" : (isToday ? "todayDate" : "date_\(calendar.component(.day, from: date))"),
+                    id: isSelected ? "selectedDate" : (isToday ? "todayDate" : dateIdentifier(for: date)),
                     in: namespace,
-                    properties: .position,
+                    properties: [.position, .size],
                     isSource: isSelected || isToday
                 )
             
