@@ -2,18 +2,15 @@ import SwiftUI
 
 struct MonthView: View {
     @ObservedObject var viewModel: CalendarViewModel
+    let namespace: Namespace.ID
     let onDateTapped: (Date) -> Void
     
-    private let weekdays = ["一", "二", "三", "四", "五", "六", "日"]
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
     
     var body: some View {
         VStack(spacing: 16) {
             // 月份导航头部
             monthHeader
-            
-            // 星期标头
-            weekdayLabels
             
             // 日历网格
             monthGrid
@@ -63,19 +60,6 @@ struct MonthView: View {
         }
     }
     
-    // 星期标头
-    private var weekdayLabels: some View {
-        HStack(spacing: 4) {
-            ForEach(weekdays, id: \.self) { weekday in
-                Text(weekday)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-    }
-    
     // 月历网格
     private var monthGrid: some View {
         LazyVGrid(columns: columns, spacing: 8) {
@@ -85,7 +69,8 @@ struct MonthView: View {
                     isSelected: Calendar.current.isDate(date, inSameDayAs: viewModel.selectedDate),
                     isToday: Calendar.current.isDate(date, inSameDayAs: Date()),
                     isCurrentMonth: Calendar.current.isDate(date, equalTo: viewModel.currentMonth, toGranularity: .month),
-                    hasTask: viewModel.hasTasksForDate(date)
+                    hasTask: viewModel.hasTasksForDate(date),
+                    namespace: namespace
                 )
                 .onTapGesture {
                     withAnimation(.easeInOut(duration: 0.2)) {
@@ -109,6 +94,7 @@ struct MonthDayCell: View {
     let isToday: Bool
     let isCurrentMonth: Bool
     let hasTask: Bool
+    let namespace: Namespace.ID
     
     private let calendar = Calendar.current
     
@@ -118,19 +104,25 @@ struct MonthDayCell: View {
             Text("\(calendar.component(.day, from: date))")
                 .font(.system(size: 16, weight: isSelected || isToday ? .bold : .regular))
                 .foregroundColor(textColor)
+                .frame(width: 36, height: 36)
+                .background(backgroundColor)
+                .clipShape(Circle())
+                .overlay(
+                    Circle()
+                        .stroke(borderColor, lineWidth: borderWidth)
+                )
+                .matchedGeometryEffect(
+                    id: isSelected ? "selectedDate" : (isToday ? "todayDate" : "date_\(calendar.component(.day, from: date))"),
+                    in: namespace,
+                    properties: .position,
+                    isSource: isSelected || isToday
+                )
             
             // 任务指示器（小圆点）
             Circle()
                 .fill(hasTask ? indicatorColor : Color.clear)
                 .frame(width: hasTask ? 4 : 0, height: hasTask ? 4 : 0)
         }
-        .frame(width: 40, height: 40)
-        .background(backgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(borderColor, lineWidth: borderWidth)
-        )
         .opacity(isCurrentMonth ? 1.0 : 0.3)
         .scaleEffect(isSelected ? 1.05 : 1.0)
         .animation(.easeInOut(duration: 0.2), value: isSelected)
@@ -187,8 +179,10 @@ struct MonthDayCell: View {
 
 // 预览
 struct MonthView_Previews: PreviewProvider {
+    @Namespace static var previewNamespace
+    
     static var previews: some View {
-        MonthView(viewModel: CalendarViewModel()) { _ in }
+        MonthView(viewModel: CalendarViewModel(), namespace: previewNamespace) { _ in }
             .previewLayout(.sizeThatFits)
     }
 }

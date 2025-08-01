@@ -2,17 +2,13 @@ import SwiftUI
 
 struct WeekView: View {
     @ObservedObject var viewModel: CalendarViewModel
+    let namespace: Namespace.ID
     let onDateTapped: (Date) -> Void
-    
-    private let weekdays = ["一", "二", "三", "四", "五", "六", "日"]
     
     var body: some View {
         VStack(spacing: 16) {
             // 周导航头部
             weekHeader
-            
-            // 星期标头
-            weekdayLabels
             
             // 周日期行
             weekDatesRow
@@ -68,19 +64,6 @@ struct WeekView: View {
         }
     }
     
-    // 星期标头
-    private var weekdayLabels: some View {
-        HStack(spacing: 0) {
-            ForEach(weekdays, id: \.self) { weekday in
-                Text(weekday)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-    }
-    
     // 周日期行
     private var weekDatesRow: some View {
         HStack(spacing: 0) {
@@ -89,7 +72,8 @@ struct WeekView: View {
                     date: date,
                     isSelected: Calendar.current.isDate(date, inSameDayAs: viewModel.selectedDate),
                     isToday: Calendar.current.isDate(date, inSameDayAs: Date()),
-                    hasTask: viewModel.hasTasksForDate(date)
+                    hasTask: viewModel.hasTasksForDate(date),
+                    namespace: namespace
                 )
                 .onTapGesture {
                     withAnimation(.easeInOut(duration: 0.2)) {
@@ -119,6 +103,7 @@ struct WeekDayCell: View {
     let isSelected: Bool
     let isToday: Bool
     let hasTask: Bool
+    let namespace: Namespace.ID
     
     private let calendar = Calendar.current
     
@@ -135,6 +120,12 @@ struct WeekDayCell: View {
                 .overlay(
                     Circle()
                         .stroke(borderColor, lineWidth: borderWidth)
+                )
+                .matchedGeometryEffect(
+                    id: isSelected ? "selectedDate" : (isToday ? "todayDate" : "date_\(calendar.component(.day, from: date))"),
+                    in: namespace,
+                    properties: .position,
+                    isSource: isSelected || isToday
                 )
             
             // 任务指示器
@@ -201,8 +192,10 @@ struct WeekDayCell: View {
 
 // 预览
 struct WeekView_Previews: PreviewProvider {
+    @Namespace static var previewNamespace
+    
     static var previews: some View {
-        WeekView(viewModel: CalendarViewModel()) { _ in }
+        WeekView(viewModel: CalendarViewModel(), namespace: previewNamespace) { _ in }
             .previewLayout(.sizeThatFits)
     }
 }

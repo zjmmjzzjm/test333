@@ -28,6 +28,7 @@ struct ThreeStagePullCalendar: View {
     @State private var currentStage: CalendarStage = .week
     @State private var dragOffset: CGFloat = 0
     @State private var isDragging = false
+    @Namespace private var dateCircleNamespace
     
     // 拖拽阈值
     private let dragThreshold: CGFloat = 80
@@ -41,7 +42,10 @@ struct ThreeStagePullCalendar: View {
                 // 拖拽把手
                 dragHandle
                 
-                // 主要日历内容
+                // 固定的星期标题
+                weekdayHeader
+                
+                // 主要日历内容 - 只包含日期数字部分
                 mainCalendarContent
                     .frame(height: currentHeight)
                     .offset(y: dragOffset)
@@ -115,33 +119,59 @@ struct ThreeStagePullCalendar: View {
         .padding(.vertical, 8)
     }
     
+    // 固定的星期标题行
+    private var weekdayHeader: some View {
+        HStack(spacing: 0) {
+            ForEach(["周日", "周一", "周二", "周三", "周四", "周五", "周六"], id: \.self) { weekday in
+                Text(weekday)
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .background(Color(.systemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .shadow(color: .black.opacity(0.05), radius: 1, x: 0, y: 1)
+    }
+    
     // 主要日历内容
     private var mainCalendarContent: some View {
         ZStack {
             // 根据当前状态显示对应视图
             switch currentStage {
             case .week:
-                WeekView(viewModel: viewModel) { date in
+                WeekView(viewModel: viewModel, namespace: dateCircleNamespace) { date in
                     handleDateSelection(date)
                 }
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .move(edge: .top)),
+                    removal: .opacity.combined(with: .scale(scale: 0.8))
+                ))
                 
             case .month:
-                MonthView(viewModel: viewModel) { date in
+                MonthView(viewModel: viewModel, namespace: dateCircleNamespace) { date in
                     handleDateSelection(date)
                 }
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .scale(scale: 1.1)),
+                    removal: .opacity.combined(with: .move(edge: .bottom))
+                ))
                 
             case .monthTasks:
-                MonthWithTasksView(viewModel: viewModel) { date in
+                MonthWithTasksView(viewModel: viewModel, namespace: dateCircleNamespace) { date in
                     handleDateSelection(date)
                 }
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .move(edge: .bottom)),
+                    removal: .opacity.combined(with: .scale(scale: 0.9))
+                ))
             }
         }
         .background(Color(.systemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: -2)
+        .clipShape(RoundedRectangle(cornerRadius: 0, style: .continuous))
     }
     
     // 当前视图高度

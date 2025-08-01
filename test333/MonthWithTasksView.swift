@@ -2,18 +2,15 @@ import SwiftUI
 
 struct MonthWithTasksView: View {
     @ObservedObject var viewModel: CalendarViewModel
+    let namespace: Namespace.ID
     let onDateTapped: (Date) -> Void
     
-    private let weekdays = ["一", "二", "三", "四", "五", "六", "日"]
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
     
     var body: some View {
         VStack(spacing: 16) {
             // 月份导航头部
             monthHeader
-            
-            // 星期标头
-            weekdayLabels
             
             // 日历网格（带任务）
             monthWithTasksGrid
@@ -63,19 +60,6 @@ struct MonthWithTasksView: View {
         }
     }
     
-    // 星期标头
-    private var weekdayLabels: some View {
-        HStack(spacing: 4) {
-            ForEach(weekdays, id: \.self) { weekday in
-                Text(weekday)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-    }
-    
     // 月历网格（带任务）
     private var monthWithTasksGrid: some View {
         LazyVGrid(columns: columns, spacing: 8) {
@@ -86,7 +70,8 @@ struct MonthWithTasksView: View {
                     isToday: Calendar.current.isDate(date, inSameDayAs: Date()),
                     isCurrentMonth: Calendar.current.isDate(date, equalTo: viewModel.currentMonth, toGranularity: .month),
                     tasks: viewModel.tasksForDate(date),
-                    viewModel: viewModel
+                    viewModel: viewModel,
+                    namespace: namespace
                 )
                 .onTapGesture {
                     withAnimation(.easeInOut(duration: 0.2)) {
@@ -111,25 +96,33 @@ struct MonthDayWithTasksCell: View {
     let isCurrentMonth: Bool
     let tasks: [Task]
     @ObservedObject var viewModel: CalendarViewModel
+    let namespace: Namespace.ID
     
     private let calendar = Calendar.current
     
     var body: some View {
         VStack(spacing: 4) {
-            // 日期数字
+            // 日期数字区域
             HStack {
+                // 日期数字圆圈
                 Text("\(calendar.component(.day, from: date))")
                     .font(.system(size: 14, weight: isSelected || isToday ? .bold : .semibold))
-                    .foregroundColor(textColor)
+                    .foregroundColor(dateTextColor)
+                    .frame(width: 28, height: 28)
+                    .background(dateBackgroundColor)
+                    .clipShape(Circle())
+                    .overlay(
+                        Circle()
+                            .stroke(dateBorderColor, lineWidth: dateBorderWidth)
+                    )
+                    .matchedGeometryEffect(
+                        id: isSelected ? "selectedDate" : (isToday ? "todayDate" : "date_\(calendar.component(.day, from: date))"),
+                        in: namespace,
+                        properties: .position,
+                        isSource: isSelected || isToday
+                    )
                 
                 Spacer()
-                
-                // 今天标记
-                if isToday && !isSelected {
-                    Circle()
-                        .fill(Color.blue)
-                        .frame(width: 4, height: 4)
-                }
             }
             
             // 任务列表（最多3个）
@@ -163,6 +156,50 @@ struct MonthDayWithTasksCell: View {
         .opacity(isCurrentMonth ? 1.0 : 0.4)
         .scaleEffect(isSelected ? 1.02 : 1.0)
         .animation(.easeInOut(duration: 0.2), value: isSelected)
+    }
+    
+    // 日期数字文本颜色
+    private var dateTextColor: Color {
+        if !isCurrentMonth {
+            return .gray.opacity(0.4)
+        } else if isSelected {
+            return .white
+        } else if isToday {
+            return .blue
+        } else {
+            return .primary
+        }
+    }
+    
+    // 日期数字背景颜色
+    private var dateBackgroundColor: Color {
+        if isSelected {
+            return .blue
+        } else if isToday {
+            return .blue.opacity(0.1)
+        } else {
+            return .clear
+        }
+    }
+    
+    // 日期数字边框颜色
+    private var dateBorderColor: Color {
+        if isSelected {
+            return .blue
+        } else if isToday {
+            return .blue
+        } else {
+            return .clear
+        }
+    }
+    
+    // 日期数字边框宽度
+    private var dateBorderWidth: CGFloat {
+        if isSelected || isToday {
+            return 1
+        } else {
+            return 0
+        }
     }
     
     private var textColor: Color {
@@ -270,8 +307,10 @@ struct TaskMiniRow: View {
 
 // 预览
 struct MonthWithTasksView_Previews: PreviewProvider {
+    @Namespace static var previewNamespace
+    
     static var previews: some View {
-        MonthWithTasksView(viewModel: CalendarViewModel()) { _ in }
+        MonthWithTasksView(viewModel: CalendarViewModel(), namespace: previewNamespace) { _ in }
             .previewLayout(.sizeThatFits)
     }
 }
